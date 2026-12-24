@@ -33,11 +33,11 @@ async function load(reset){
   const style=doc().createElement('style');style.textContent='*{animation:none!important;transition:none!important}';doc().head.append(style);
   w().addEventListener('error',e=>errors.push(e.message));res();
  }catch(e){rej(e)}}});
- frame.src='index.html?test';await done;
+ frame.src='index.html?test';await done;await doc().fonts.ready;
 }
 size.onchange=()=>{[frame.width,frame.height]=size.value.split('x')};
 function move(e){
- doc().dispatchEvent(new w().KeyboardEvent('keydown',{key:e,bubbles:true}));
+ find('#board').dispatchEvent(new (w().KeyboardEvent)('keydown',{key:e,bubbles:true}));
 }
 function solve(pearl=true){
  const st=status(),t=find('[data-act="exitExpert"]')?st.expert:st.run.track,E=w().Tide;

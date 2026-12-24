@@ -130,8 +130,8 @@ function work(){
  if(!E.valid(p,t.path)){t.path=[p.start];t.layer=false}
  board=p;
  const name=S.chapters[t.ch].place,first=p.id==='01a',second=p.id==='01b';
- const how=first?'Guide the orange pulse through the gold diamond to the double ring. Tap or drag one point at a time, never diagonally.':
- second?'Gold belongs to Surface. Switch to Echo for the blue diamond. Both charts trace the same route.':
+ const how=first?'Tap or drag from orange through the gold diamond to the double ring. No diagonals.':
+ second?'Take gold on Surface and blue on Echo. Both charts share one line.':
  (p.ordered?'Take the diamonds in order. ':'Collect all diamonds in any order. ')+(p.exact?'Finish on move '+p.exact+'. ':'')+(p.gates.length?'Gates change every two moves.':'Match each diamond’s chart.');
  return '<section class="screen work">'+nav()+'<div class="console"><section class="info"><div class="between">'+title(expert?'Expert · '+num(t.ch+1):'Chapter '+num(t.ch+1)+' &nbsp; / &nbsp; Signal '+(t.leg+1)+' of 2')+(expert?btn('exitExpert','Exit expert','under'):'')+'</div><h2>'+name+'</h2><div class="instruction">'+how+'</div><div class="stepbar" id="stats"></div></section><div class="boardbox"><div id="board" role="application" tabindex="0" aria-label="Sonar chart. Move with the arrow keys. Press space to switch chart, H for a hint and backspace to undo."></div></div><div id="readout"></div><div class="deck"><div id="feedback" role="status"></div><div id="foot"></div></div></div></section>';
 }
@@ -205,18 +205,18 @@ function draw(msg,cls=''){
  const p=board,t=track(),s=E.status(p,t.path),a=s.won,dual=!!p.echoes.length;
  const name=t.layer?'Echo':'Surface',other=t.layer?'Surface':'Echo',next=s.next;
  const feedback=()=>{
-   if(a)return (s.pearl?'Pearl recovered':'Signal received')+' · '+(s.moves===(s.pearl?p.perfect:p.par)?'Shortest route':s.moves+' moves')+(s.pearl&&!expert?' · Memory unlocked':'');
+   if(a)return (s.pearl?'Pearl recovered':'Signal received')+' · '+(s.moves===(s.pearl?p.perfect:p.par)?(s.pearl?'Best pearl route':'At par'):s.moves+' moves')+(s.pearl&&!expert?' · Memory unlocked':'');
    if(!E.solve(p,t.path))return 'No passage from here. Undo or ask for a hint.';
    if(s.found===s.total)return 'All markers found. Reach the white double ring'+(p.exact?' on move '+p.exact:'')+'.';
    if(next!==null&&wrong(p,t,next)||p.order.every(c=>t.path.includes(c)||wrong(p,t,c)))return 'Switch to '+other+' to collect '+(next===null?'the remaining markers.':'marker '+(s.found+1)+'.');
    if(p.gates.length)return 'Open bars admit you. The dots show this move and the next three.';
-   if(!dual)return s.pearl?'Pearl found. Finish this route to keep it.':'The white pearl is an optional memory. Avoid the crosses.';
+   if(!dual)return s.pearl?'Pearl found. Finish this route to keep it.':'Avoid crosses. Pearls unlock memories.';
    return p.ordered?'Find marker '+(s.found+1)+' on '+name+'.':'Solid diamonds are active. Switch charts for outlines.';
  };
  $('.work').classList.toggle('return',t.layer);
- $('#stats').innerHTML='<span class="metric">'+icon('mark',16)+s.found+' / '+s.total+'</span><span class="metric">'+(p.exact?'Moves '+s.moves+' / '+p.exact:'Moves '+s.moves+' · Par '+p.par)+'</span><span class="metric">'+icon('pearl',17)+(s.pearl?'Found':'Optional')+'</span>';
+ $('#stats').innerHTML='<span class="metric">'+icon('mark',16)+s.found+' / '+s.total+'</span><span class="metric">'+(p.exact?'Moves '+s.moves+' / '+p.exact:'Moves '+s.moves+(s.pearl?' · Pearl '+p.perfect:' · Par '+p.par))+'</span><span class="metric">'+icon('pearl',17)+(s.pearl?'Found':'Optional')+'</span>';
  $('#board').innerHTML=chartSVG(p,t,t.layer);
- $('#readout').innerHTML=dual&&!a?btn('switch',chartSVG(p,t,!t.layer,true)+'<span><b>'+name+' &nbsp;→&nbsp; Switch to '+other+'</b>'+p.flip+' reflection</span>'+icon('swap'),'switch','aria-label="Switch to '+other+'"'):'';
+ $('#readout').innerHTML=dual&&!a?btn('switch',chartSVG(p,t,!t.layer,true)+'<span><b>'+name+' → '+other+'</b>'+p.flip+' · Tap to switch</span>'+icon('swap'),'switch','aria-label="Switch to '+other+'"'):'';
  let msg2=msg||feedback();
  say(msg2,cls||(a?'win':''));
  const disabled=t.path.length===1?'disabled':'';
@@ -314,7 +314,7 @@ A.addEventListener('pointermove',e=>{
 });
 for(const event of ['pointerup','pointercancel','lostpointercapture'])A.addEventListener(event,()=>gesture=null);
 document.addEventListener('keydown',e=>{
- if(D.open||!board||e.altKey||e.metaKey||e.ctrlKey||e.target.closest('button')&&[' ','Enter'].includes(e.key))return;
+ if(D.open||!board||e.altKey||e.metaKey||e.ctrlKey||e.target.closest?.('button')&&[' ','Enter'].includes(e.key))return;
  const n=board.n,t=track(),d={ArrowUp:-n,ArrowDown:n,ArrowLeft:-1,ArrowRight:1}[e.key];
  if(d){e.preventDefault();const i=here(board,t.path.at(-1),t.layer)+d;if(i>=0&&i<n*n)step(here(board,i,t.layer))}
  else if(e.key===' '){e.preventDefault();flip()}

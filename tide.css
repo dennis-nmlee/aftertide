@@ -182,3 +182,40 @@ dialog[open]{animation:fade .22s}
 .work .header{padding-top:max(2px,env(safe-area-inset-top))}
 .info h2{font-size:23px}.work .instruction{line-height:1.28}
 }
+#board svg{overflow:hidden}
+#board{border-radius:16px}
+#board:focus-visible{outline:0}
+#board:focus-visible:has(svg){box-shadow:0 0 0 1px #c4efea45}
+@media(max-width:819px) and (orientation:portrait){
+.hero{background-position:72% 38%}
+}
+@media(max-height:630px) and (max-width:699px){
+.work{--edge:13px}
+.work .header .brand{font-size:16px}
+.info h2{display:none}
+.work .console{gap:4px}
+.work .boardbox{width:min(100%,max(251px,46svh))}
+.work #feedback{font-size:13px;line-height:1.24;min-height:2.5em}
+.work .switch{padding-block:2px;gap:6px}
+.work .switch span{font-size:12px}
+.work .switch b{font-size:15px}
+.work .instruction{font-size:13px;line-height:1.3}
+.work .metric{font-size:12px}
+.work .label{font-size:11px}
+.work #foot .primary{min-height:44px}
+.opening{padding-top:200px}
+.eyebrow{font-size:10px;letter-spacing:.14em}
+}
+@media(min-width:700px) and (orientation:landscape) and (max-height:520px){
+.work{padding:0 3vw 8px}
+.work .header{padding:0}
+.work .console{padding:0;gap:4px 14px;grid-template-columns:46% 1fr}
+.work .info{gap:4px}
+.work .info h2{display:none}
+.work .switch{padding:2px 8px}
+.work .switch svg:first-child{width:45px;height:45px}
+.work .boardbox{width:min(100%,78svh)}
+.work .instruction,.work .metric,.work #feedback{font-size:14px}
+.work .label{font-size:11px}
+.work .deck{gap:5px}
+}
