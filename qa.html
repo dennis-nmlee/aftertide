@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aftertide · Screen and route checks</title>
+<style>body{font:15px/1.5 sans-serif;background:#17242a;color:#fff;margin:12px}button,select{font:inherit;margin:4px;padding:6px}iframe{border:1px solid #556;display:block;background:#071c25}main{display:flex;flex-wrap:wrap;gap:15px}aside{max-width:460px}output{white-space:pre-wrap;display:block}button{cursor:pointer}</style>
+<main><iframe width="390" height="844" title="Test voyage"></iframe>
+<aside><h2>Aftertide · UI checks</h2>
+<p>This isolated preview has its own save slot. Running the checks replaces only test progress. The suite reveals endings.</p>
+<select aria-label="Viewport"><option>390x844</option><option>320x568</option><option>375x667</option><option>430x932</option><option>768x1024</option><option>844x390</option><option>1366x768</option></select>
+<button id="reset">Clear test slot</button><button id="run">Run story checks</button>
+<button id="next">Solve chart</button><button id="last">Late game</button>
+<output>Ready</output></aside></main>
+<script>
+'use strict';
+const frame=document.querySelector('iframe'),size=document.querySelector('select'),out=document.querySelector('output');
+const w=()=>frame.contentWindow,doc=()=>frame.contentDocument,find=s=>doc().querySelector(s);
+const storage='aftertide.qa', status=()=>JSON.parse(localStorage.getItem(storage)),state=()=>status().run;
+const assert=(v,s)=>{if(!v)throw Error(s)};
+const tick=()=>new Promise(res=>setTimeout(res,10));
+let hits=0,frames=0,flips=0,charts=new Set(),endings=new Set(),errors=[];
+function check(){
+ const root=doc().documentElement;
+ assert(root.scrollWidth<=root.clientWidth+1,'Overflow '+root.scrollWidth+' / '+root.clientWidth+' in '+state()?.stage);
+ frames++;
+}
+function click(act){
+ const btn=find((find('dialog[open]')?'dialog':'main')+' [data-act="'+act+'"]');
+ assert(btn&&!btn.disabled,'Missing button '+act+' at '+state()?.stage);
+ btn.click();hits++;
+}
+async function load(reset){
+ if(reset)localStorage.removeItem(storage);
+ const done=new Promise((res,rej)=>{frame.onload=()=>{try{
+  const style=doc().createElement('style');style.textContent='*{animation:none!important;transition:none!important}';doc().head.append(style);
+  w().addEventListener('error',e=>errors.push(e.message));res();
+ }catch(e){rej(e)}}});
+ frame.src='index.html?test';await done;
+}
+size.onchange=()=>{[frame.width,frame.height]=size.value.split('x')};
+function move(e){
+ doc().dispatchEvent(new w().KeyboardEvent('keydown',{key:e,bubbles:true}));
+}
+function solve(pearl=true){
+ const st=status(),t=find('[data-act="exitExpert"]')?st.expert:st.run.track,E=w().Tide;
+ assert(t,'Open a chart first.');
+ const p=E.get(t.ch+1,t.leg,st.run.answers[t.ch-1]||0);
+ if(E.status(p,t.path).won)return;
+ if(t.path.length>1)click('retry');
+ let layer=false;
+ if(find('.work.return')){click('switch');flips++}
+ const path=E.solve(p,[p.start],pearl);
+ for(let i=1;i<path.length;i++){
+   const c=path[i];
+   if(layer?p.goals.includes(c):p.echoes.includes(c)){click('switch');flips++;layer=!layer}
+   const xy=z=>layer?E.mirror(p,z):z,d=xy(c)-xy(path[i-1]);
+   move(d===p.n?'ArrowDown':d===-p.n?'ArrowUp':d===1?'ArrowRight':'ArrowLeft');
+ }
+ assert(find('[data-act="done"]'),'Chart did not resolve '+p.id);
+ charts.add(p.id);check();
+}
+async function run(){
+ hits=frames=flips=0;charts.clear();endings.clear();errors=[];
+ for(let i=0;i<8;i++){
+   out.textContent='Checking voyage '+(i+1)+' / 8';
+   size.selectedIndex=i%7;size.onchange();
+   await load(true);await doc().fonts.ready;
+   check();click('start');
+   const branch=(i>>1)&1;
+   for(let j=0;j<12;j++){
+     check();
+     for(let leg=0;leg<2;leg++){
+       click('chart:'+leg);check();
+       if(j===0&&!leg){
+         move('ArrowRight');click('undo');move('ArrowRight');click('retry');
+         click('hint');click('show:1');move('ArrowRight');
+         assert(state().track.path.length===2,'Move not saved');
+         await load(false);click('start');assert(state().track.path.length===2,'Resume');click('retry');
+       }
+       solve(!!(i&1));click('done');if(find('dialog[open]'))click('close');check();
+     }
+     click('decide:'+(j===11?(i>>2):branch));click('next');check();await tick();
+   }
+   assert(find('main h2').textContent===w().Story.endings[i].title,'Ending '+i);
+   endings.add(i);
+   if(i===0){
+    click('journal');click('book:0');click('plate:0:0');click('plate:0:1');click('back');click('gallery:0:3');click('back');click('back');
+    click('tab:1');click('cast:2');click('back');click('tab:3');click('ending:0');click('close');
+    click('rewind:11');click('branch:11');click('decide:1');click('next');assert(find('main h2').textContent===w().Story.endings[4].title,'Branch');
+    click('journal');click('restore');assert(find('main h2').textContent===w().Story.endings[0].title,'Restore');
+    click('journal');click('tab:2');
+    for(let j=0;j<12;j++){click('expert:'+j);solve(true);click('done');await tick()}
+    click('close');
+   }
+ }
+ const loaded=await Promise.all(Array.from({length:14},async(_,i)=>{
+   const img=new Image();img.src=i?''+String(i).padStart(2,'0')+'.webp':'cover.webp';await img.decode();assert(img.naturalWidth>0,'art');return 1;
+ }));
+ assert(charts.size===58&&endings.size===8,'Reachability');assert(!errors.length,errors.join(', '));
+ out.textContent='PASS\n'+charts.size+' charts · '+endings.size+' endings · '+flips+' reflections\n'+frames+' viewport checks · '+hits+' control actions\n'+loaded.length+' image sheets decoded\nResume, undo, hints, gallery, crew, rewind and restore passed.';
+}
+const wrap=fn=>async()=>{const controls=document.querySelectorAll('button,select');controls.forEach(b=>b.disabled=true);try{await fn()}catch(e){out.textContent='FAIL · '+e.message+'\n'+e.stack+'\n'+errors.join(', ')}finally{controls.forEach(b=>b.disabled=false)}};
+document.querySelector('#run').onclick=wrap(run);
+document.querySelector('#reset').onclick=wrap(async()=>{await load(true);out.textContent='Test progress cleared.'});
+document.querySelector('#next').onclick=wrap(()=>solve());
+document.querySelector('#last').onclick=wrap(async()=>{
+ await load(true);click('start');
+ for(let i=0;i<11;i++){for(let k=0;k<2;k++){click('chart:'+k);solve();click('done');click('close')}click('decide:'+(i%2));click('next');await tick()}
+ click('chart:1');out.textContent='Chapter 12 test fixture.';
+});
+frame.src='index.html?test';
+</script></html>
