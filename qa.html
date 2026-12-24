@@ -33,7 +33,7 @@ async function load(reset){
   const style=doc().createElement('style');style.textContent='*{animation:none!important;transition:none!important}';doc().head.append(style);
   w().addEventListener('error',e=>errors.push(e.message));res();
  }catch(e){rej(e)}}});
- frame.src='index.html?test';await done;await doc().fonts.ready;
+ frame.src='index.html?test=v3';await done;await doc().fonts.ready;
 }
 size.onchange=()=>{[frame.width,frame.height]=size.value.split('x')};
 function move(e){
@@ -63,7 +63,7 @@ async function run(){
    out.textContent='Checking voyage '+(i+1)+' / 8';
    size.selectedIndex=i%7;size.onchange();
    await load(true);await doc().fonts.ready;
-   check();click('start');
+   check();assert(status()&&!status().run,'Test save was not isolated');click('start');
    const branch=(i>>1)&1;
    for(let j=0;j<12;j++){
      check();
@@ -102,9 +102,9 @@ document.querySelector('#run').onclick=wrap(run);
 document.querySelector('#reset').onclick=wrap(async()=>{await load(true);out.textContent='Test progress cleared.'});
 document.querySelector('#next').onclick=wrap(()=>solve());
 document.querySelector('#last').onclick=wrap(async()=>{
- await load(true);click('start');
+ await load(true);assert(status()&&!status().run,'Test save was not isolated');click('start');
  for(let i=0;i<11;i++){for(let k=0;k<2;k++){click('chart:'+k);solve();click('done');click('close')}click('decide:'+(i%2));click('next');await tick()}
- click('chart:1');out.textContent='Chapter 12 test fixture.';
+ click('chart:0');solve();click('done');click('close');click('chart:1');out.textContent='Chapter 12 test fixture.';
 });
-frame.src='index.html?test';
+frame.src='index.html?test=v3';
 </script></html>

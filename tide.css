@@ -219,3 +219,7 @@ dialog[open]{animation:fade .22s}
 .work .label{font-size:11px}
 .work .deck{gap:5px}
 }
+.photo .framecount{right:auto}
+@media(max-height:630px) and (max-width:699px){
+.work .between:has(button) .under{min-height:30px;font-size:13px}
+}

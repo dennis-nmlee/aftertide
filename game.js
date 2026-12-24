@@ -1,7 +1,7 @@
 /* Aftertide • player, journal and two synchronized chart views. */
 (()=>{
 'use strict';
-const $=s=>document.querySelector(s), A=$('#app'), D=$('#sheet'), S=Story, E=Tide, key=location.search==='?test'?'aftertide.qa':'aftertide.v1';
+const $=s=>document.querySelector(s), A=$('#app'), D=$('#sheet'), S=Story, E=Tide, key=new URLSearchParams(location.search).has('test')?'aftertide.qa':'aftertide.v1';
 const num=i=>String(i).padStart(2,'0'), seq=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
 const ink='#0c2933', ivory='#ffefd5', gold='#ffbd71', blue='#8be6e4', coral='#ff9761';
 const lines={
@@ -130,7 +130,7 @@ function work(){
  if(!E.valid(p,t.path)){t.path=[p.start];t.layer=false}
  board=p;
  const name=S.chapters[t.ch].place,first=p.id==='01a',second=p.id==='01b';
- const how=first?'Tap or drag from orange through the gold diamond to the double ring. No diagonals.':
+ const how=first?'Start at orange. Tap or drag through the gold diamond to the double ring. No diagonals.':
  second?'Take gold on Surface and blue on Echo. Both charts share one line.':
  (p.ordered?'Take the diamonds in order. ':'Collect all diamonds in any order. ')+(p.exact?'Finish on move '+p.exact+'. ':'')+(p.gates.length?'Gates change every two moves.':'Match each diamond’s chart.');
  return '<section class="screen work">'+nav()+'<div class="console"><section class="info"><div class="between">'+title(expert?'Expert · '+num(t.ch+1):'Chapter '+num(t.ch+1)+' &nbsp; / &nbsp; Signal '+(t.leg+1)+' of 2')+(expert?btn('exitExpert','Exit expert','under'):'')+'</div><h2>'+name+'</h2><div class="instruction">'+how+'</div><div class="stepbar" id="stats"></div></section><div class="boardbox"><div id="board" role="application" tabindex="0" aria-label="Sonar chart. Move with the arrow keys. Press space to switch chart, H for a hint and backspace to undo."></div></div><div id="readout"></div><div class="deck"><div id="feedback" role="status"></div><div id="foot"></div></div></div></section>';
@@ -217,7 +217,7 @@ function draw(msg,cls=''){
  $('#stats').innerHTML='<span class="metric">'+icon('mark',16)+s.found+' / '+s.total+'</span><span class="metric">'+(p.exact?'Moves '+s.moves+' / '+p.exact:'Moves '+s.moves+(s.pearl?' · Pearl '+p.perfect:' · Par '+p.par))+'</span><span class="metric">'+icon('pearl',17)+(s.pearl?'Found':'Optional')+'</span>';
  $('#board').innerHTML=chartSVG(p,t,t.layer);
  $('#readout').innerHTML=dual&&!a?btn('switch',chartSVG(p,t,!t.layer,true)+'<span><b>'+name+' → '+other+'</b>'+p.flip+' · Tap to switch</span>'+icon('swap'),'switch','aria-label="Switch to '+other+'"'):'';
- let msg2=msg||feedback();
+ const msg2=msg||feedback();
  say(msg2,cls||(a?'win':''));
  const disabled=t.path.length===1?'disabled':'';
  $('#foot').innerHTML=a?'<div class="solved">'+btn('retry',icon('retry',17)+'Retry','secondary')+go('done',expert?'Log crossing':s.pearl?'Read memory':'Continue')+'</div>':
@@ -325,7 +325,7 @@ document.addEventListener('keydown',e=>{
 
 const about=['You are Lin Wai, a hydrographic surveyor on your last day at work. Your sounder has found a second sea floor under Victoria Harbour.',
  'Trace one continuous line from the orange pulse. Drag through adjacent points, or tap them one at a time. Move horizontally or vertically. Avoid crosses and collect every diamond before reaching the white double ring.',
- 'After the first chart, two shorelines share the line. Gold diamonds belong to Surface and blue ones to Echo. When a diamond is dashed, switch charts before entering it. The little chart previews the turn.',
+ 'After the first chart, two shorelines share the line. Gold diamonds belong to Surface and blue ones to Echo. When a diamond is dashed, switch charts before entering it. The small chart previews the turn.',
  'Pearls are optional. Recover twelve passenger accounts to give the passengers a vote. Give six of the eleven sheets to one side to put it in charge. Your last decision settles the crossing.'];
 const desc=['Begin with a pulse','Stay on the water','Read the reflection','Decide who has a voice'];
 function journal(tab){
